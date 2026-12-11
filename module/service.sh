@@ -177,7 +177,12 @@ health_ok() {
             ;;
     esac
     if [ -n "$HEALTH_PEER" ]; then
-        if ! timeout 20 "$CLI" --socket="$SOCK" ping -c 1 -- "$HEALTH_PEER" >/dev/null 2>&1; then
+        # TSMP, а не disco: disco-пінг до peer-а, з яким лінк простоює, лишається без
+        # відповіді (`timed out`), доки той сам не звернеться, — 40–47 хибних
+        # `unhealthy` на добу і зайві перезапуски демона (edge-root, 09–11.12.2026).
+        # TSMP іде крізь WireGuard і сам піднімає рукостискання: у мить провалу disco
+        # він проходив. Заміряно 11.12.2026, слово власника того ж дня.
+        if ! timeout 20 "$CLI" --socket="$SOCK" ping --tsmp -c 1 -- "$HEALTH_PEER" >/dev/null 2>&1; then
             health_why="немає відповіді від $HEALTH_PEER"
             return 1
         fi
