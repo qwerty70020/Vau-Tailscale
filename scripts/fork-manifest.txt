@@ -1,8 +1,8 @@
 # fork delta manifest — regenerate with: scripts/android.sh manifest --write
 # Checked automatically after every cherry-pick by compat/update.
 # A '✓ tag' from git means the patch applied, not that it is all there.
-base f6d1f5e2a
-head 4668ba7f3
+base v1.106.4
+head 98fd41be8
 [files]
 178	0	.github/workflows/build_android.yml
 254	0	.github/workflows/upstream-watch.yml
@@ -11,9 +11,9 @@ head 4668ba7f3
 1	1	cmd/tailscaled/tailscaled.go
 86	0	docs/BUILD.md
 728	0	docs/superpowers/plans/2026-09-10-vau-tailscale.md
-245	0	docs/vau/AUDIT.md
-24	0	docs/vau/README.md
-366	0	docs/vau/UPSTREAM.md
+261	0	docs/vau/AUDIT.md
+63	0	docs/vau/README.md
+422	0	docs/vau/UPSTREAM.md
 1	0	envknob/featureknob/featureknob.go
 1	1	feature/ssh/ssh.go
 0	1	feature/taildrop/fileops_fs.go
@@ -22,7 +22,7 @@ head 4668ba7f3
 2	0	go.sum
 81	0	hostinfo/hostinfo_android.go
 22	9	ipn/ipnlocal/local.go
-0	3	ipn/ipnlocal/peerapi.go
+3	6	ipn/ipnlocal/peerapi.go
 1	1	ipn/ipnserver/actor.go
 1	1	ipn/localapi/cert.go
 1	1	ipn/localapi/disabled_stubs.go
@@ -30,7 +30,7 @@ head 4668ba7f3
 25	0	module/action.sh
 54	0	module/customize.sh
 7	0	module/module.prop
-346	0	module/service.sh
+359	0	module/service.sh
 0	0	module/skip_mount
 31	0	module/uninstall.sh
 157	0	module/update.sh
@@ -57,22 +57,35 @@ head 4668ba7f3
 19	1	paths/paths.go
 2	0	paths/paths_unix.go
 868	0	scripts/android.sh
-170	0	scripts/fork-manifest.txt
+196	0	scripts/fork-manifest.txt
 35	0	scripts/sign.sh
-132	0	server/moto-watch.sh
+140	0	server/moto-watch.sh
 1	1	ssh/tailssh/c2n.go
+1	1	ssh/tailssh/connmonitor.go
+1	1	ssh/tailssh/fwdchild.go
+1	1	ssh/tailssh/fwdmonitor.go
 1	1	ssh/tailssh/hostkeys.go
 27	1	ssh/tailssh/incubator.go
 26	0	ssh/tailssh/incubator_android_test.go
 1	1	ssh/tailssh/incubator_linux.go
+1	1	ssh/tailssh/listen.go
+1	1	ssh/tailssh/monitor.go
+1	1	ssh/tailssh/monitor_client.go
+1	1	ssh/tailssh/monitor_linux.go
+1	1	ssh/tailssh/monitor_rpc.go
+1	1	ssh/tailssh/process_unix.go
+1	1	ssh/tailssh/session.go
+1	1	ssh/tailssh/sessmonitor.go
+1	1	ssh/tailssh/sftp.go
 1	1	ssh/tailssh/tailssh.go
 1	1	ssh/tailssh/tailssh_test.go
-34	1	ssh/tailssh/user.go
+1	1	ssh/tailssh/user.go
+34	1	ssh/tailssh/user_unix.go
 14	15	tsconst/linuxfw.go
 4	0	tsweb/tsweb.go
 12	0	util/linuxfw/iptables.go
 75	1	util/linuxfw/iptables_runner.go
-29	0	util/osuser/group_ids.go
+30	0	util/osuser/group_ids.go
 8	0	util/osuser/user.go
 151	0	util/osuser/user_android.go
 148	0	util/osuser/user_android_test.go
@@ -90,8 +103,9 @@ feature/taildrop/paths.go	if err := os.MkdirAll(dir, 0o700); err == nil {
 go.mod	replace github.com/wlynxg/anet => github.com/BieHDC/anet v0.0.6-0.20241226223613-d47f8b766b3c
 go.mod	github.com/wlynxg/anet v0.0.5
 go.sum	github.com/BieHDC/anet v0.0.6-0.20241226223613-d47f8b766b3c/go.mod h1:eay5PRQr7fIVAMbTbchTnO9gG65Hg/uYGdc7mguHxoA=
-ipn/ipnlocal/local.go	RemoveCGNATDropRule: nm.HasCap(tailcfg.NodeAttrDisableLinuxCGNATDropRule) || runtime.GOOS == "android",
-ipn/ipnlocal/local.go	// peerCanProxyDNS каже true, але peerAPIBase порожній — повертаємо
+ipn/ipnlocal/local.go	// Android: поруч із демоном майже завжди живе офіційний застосунок
+ipn/ipnlocal/local.go	// «немає». Приклад: peerapi exit-node порожній після примусового
+ipn/ipnlocal/peerapi.go	// Vau: гілку "android" (фальшивий listener) прибрано навмисно — root-демон
 ipn/ipnserver/actor.go	case "darwin", "linux", "android", "illumos", "solaris", "openbsd", "freebsd":
 ipn/localapi/cert.go	//go:build !ios && !js && !ts_omit_acme
 ipn/localapi/disabled_stubs.go	//go:build ios || js || ts_omit_acme
@@ -104,7 +118,7 @@ net/dns/manager_linux_test.go	//go:build !android
 net/dns/resolvconfpath_default.go	//go:build !gokrazy && !android
 net/netmon/interfaces_android.go	//go:build ignore
 net/netmon/interfaces_linux.go	//go:build linux
-net/netmon/interfaces_linux.go	// Android: main порожня, а RTM_GETLINK для net.InterfaceByIndex закритий
+net/netmon/interfaces_linux.go	// SELinux — обидва шляхи нижче дають «маршруту нема». Питаємо netd.
 net/netmon/netmon_linux.go	//go:build linux
 net/netmon/netmon_linux.go	// It must be decoded as a RuleMessage: decoding it as a RouteMessage only
 net/netmon/netmon_linux.go	rd, err := parseRuleDeleted(msg.Data)
@@ -116,27 +130,40 @@ net/netmon/state.go	// На Android net.Interface.Addrs() не працює бе
 net/netmon/state.go	// На Android net.Interfaces() не працює без netlink-дозволів — беремо
 net/netns/netns_android.go	//go:build ignore
 net/netns/netns_linux.go	//go:build linux
-net/netns/netns_linux.go	// unreachable. Приклад: примусовий HTTP_PROXY / HTTPS_PROXY на пристрої
+net/netns/netns_linux.go	// без мітки заверне власний трафік демона в tailscale0 (петля через
 net/tstun/tun.go	if runtime.GOOS != "linux" && runtime.GOOS != "android" {
-paths/paths.go	// AndroidBaseDir — кореневий каталог даних tailscaled на Android (Vau).
+paths/paths.go	// Єдине місце, де ця логіка живе: сокет, state, логи, сертифікати
 paths/paths.go	return filepath.Join(AndroidBaseDir(), "tailscaled.sock")
 paths/paths.go	case "plan9", "android":
 paths/paths_unix.go	return filepath.Join(AndroidBaseDir(), "tailscaled.state")
 ssh/tailssh/c2n.go	//go:build linux || (darwin && !ios) || freebsd || openbsd || plan9
+ssh/tailssh/connmonitor.go	//go:build linux || (darwin && !ios) || freebsd || openbsd
+ssh/tailssh/fwdchild.go	//go:build linux || (darwin && !ios) || freebsd || openbsd
+ssh/tailssh/fwdmonitor.go	//go:build linux || (darwin && !ios) || freebsd || openbsd
 ssh/tailssh/hostkeys.go	//go:build linux || (darwin && !ios) || freebsd || openbsd || plan9
 ssh/tailssh/incubator.go	//go:build linux || (darwin && !ios) || freebsd || openbsd
 ssh/tailssh/incubator.go	android = "android"
 ssh/tailssh/incubator.go	// перевірка на root відправляла б кожну сесію в exec.LookPath("login").
-ssh/tailssh/incubator.go	// Android: перенести в сесію ті змінні демона, без яких shell не працює
+ssh/tailssh/incubator.go	// (модуль стартує його через env -i, тож іншого джерела в них немає).
 ssh/tailssh/incubator.go	return []string{loginCmdPath}
 ssh/tailssh/incubator_linux.go	//go:build linux
+ssh/tailssh/listen.go	//go:build linux || (darwin && !ios) || freebsd || openbsd || plan9
+ssh/tailssh/monitor.go	//go:build linux || (darwin && !ios) || freebsd || openbsd
+ssh/tailssh/monitor_client.go	//go:build linux || (darwin && !ios) || freebsd || openbsd
+ssh/tailssh/monitor_linux.go	//go:build linux
+ssh/tailssh/monitor_rpc.go	//go:build linux || (darwin && !ios) || freebsd || openbsd
+ssh/tailssh/process_unix.go	//go:build linux || (darwin && !ios) || freebsd || openbsd || plan9
+ssh/tailssh/session.go	//go:build linux || (darwin && !ios) || freebsd || openbsd || plan9
+ssh/tailssh/sessmonitor.go	//go:build linux || (darwin && !ios) || freebsd || openbsd
+ssh/tailssh/sftp.go	//go:build linux || (darwin && !ios) || freebsd || openbsd || plan9
 ssh/tailssh/tailssh.go	//go:build linux || (darwin && !ios) || freebsd || openbsd || plan9
 ssh/tailssh/tailssh_test.go	//go:build (linux && !android) || darwin
 ssh/tailssh/user.go	//go:build linux || (darwin && !ios) || freebsd || openbsd || plan9
-ssh/tailssh/user.go	sys := "/system/bin:/system_ext/bin:/vendor/bin:/apex/com.android.art/bin:/apex/com.android.runtime/bin"
-ssh/tailssh/user.go	func dirExists(p string) bool {
-tsconst/linuxfw.go	// Довідка: https://www.kxxt.dev/blog/full-tailscale-on-android-and-remote-unlocking/
-tsconst/linuxfw.go	LinuxFwmarkMask    = "0x1e000000"
+ssh/tailssh/user_unix.go	//go:build linux || (darwin && !ios) || freebsd || openbsd || plan9
+ssh/tailssh/user_unix.go	// Власний bin-каталог застосунку йде першим, коли сесія належить цьому
+ssh/tailssh/user_unix.go	func dirExists(p string) bool {
+tsconst/linuxfw.go	// Tailscale бере біти 25–28 і додатково ставить біт 17 (ProtectedFromVPN).
+tsconst/linuxfw.go	// Забираємо біти 25:28 цілком.
 tsconst/linuxfw.go	LinuxSubnetRouteMark    = "0x8000000"
 tsconst/linuxfw.go	// Містить біт 17 (0x20000) ProtectedFromVPN, щоб обійти VPN-маршрутизацію Android.
 tsweb/tsweb.go	"tailscale.com/paths"
@@ -146,18 +173,18 @@ util/linuxfw/iptables.go	if err := delChain(ipt, "mangle", "ts-prerouting"); err
 util/linuxfw/iptables_runner.go	"tailscale.com/envknob"
 util/linuxfw/iptables_runner.go	if err := divert(ipt, "mangle", "PREROUTING"); err != nil {
 util/linuxfw/iptables_runner.go	if err := create(ipt, "mangle", "ts-prerouting"); err != nil {
-util/linuxfw/iptables_runner.go	args = []string{dir, tunname, "-p", "tcp", "--tcp-flags", "SYN,RST", "SYN", "-j", "TCPMSS", "--clamp-mss-to-pmtu"}
+util/linuxfw/iptables_runner.go	// трафік маскарадиться в тунель так, ніби йде від телефону. Типово вимкнено —
 util/linuxfw/iptables_runner.go	return i.addAndroidBase(i.ipt6, "v6", tunname, i.v6NATAvailable)
 util/linuxfw/iptables_runner.go	if err := delChain(ipt, "mangle", "ts-prerouting"); err != nil {
 util/linuxfw/iptables_runner.go	if err := del(ipt, "mangle", "ts-prerouting"); err != nil {
 util/linuxfw/iptables_runner.go	if err := delTSHook(ipt, "mangle", "PREROUTING", logf); err != nil {
-util/osuser/group_ids.go	out, err := exec.CommandContext(ctx, "/system/bin/id", "-G", who).Output()
+util/osuser/group_ids.go	// помилитися тут гірше, ніж впасти, тож помилка повертається тому,
 util/osuser/user.go	// overrideLookupFunc задають платформно-специфічні реалізації (user_android.go).
 util/osuser/user.go	// Android: свій lookup, бо немає ні getent, ні /etc/passwd
 version/version_checkformat.go	//go:build ignore
 wgengine/pendopen.go	// TODO: android also, but IPV6
 wgengine/router/osrouter/router_linux.go	//go:build linux
-wgengine/router/osrouter/router_linux.go	if runtime.GOOS == "android" && r.netMon != nil && r.unregNetMon == nil {
+wgengine/router/osrouter/router_linux.go	// Android: слідкувати за зміною мережі (Wi-Fi ↔ LTE), щоб правило
 wgengine/router/osrouter/router_linux.go	// Android: delIPRules вище прибрав правило 13001 для СТАРОЇ таблиці
 wgengine/router/osrouter/router_linux.go	return androidIPRules()
 wgengine/router/osrouter/router_linux.go	args = append(args, "not")
@@ -166,5 +193,4 @@ wgengine/router/osrouter/router_linux.go	// Таблиці netd на Android (10
 wgengine/router/osrouter/router_linux.go	errAcc = r.androidUIDRules(false)
 [absent]
 feature/taildrop/fileops_fs.go	//go:build !android
-ipn/ipnlocal/peerapi.go	if runtime.GOOS == "android" {
 net/netmon/netmon_linux.go	c.logf("ip rule deleted: %+v", rmsg)
