@@ -1,7 +1,7 @@
 // Copyright (c) Tailscale Inc & contributors
 // SPDX-License-Identifier: BSD-3-Clause
 
-//go:build linux && !android
+//go:build linux
 
 package netns
 
@@ -11,6 +11,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"runtime"
 	"sync"
 	"syscall"
 
@@ -113,6 +114,19 @@ func controlC(network, address string, c syscall.RawConn) error {
 }
 
 func setBypassMark(fd uintptr) error {
+	// Без типового маршруту мітку не ставимо — інакше connect: network is
+	// unreachable. Приклад: примусовий HTTP_PROXY / HTTPS_PROXY на пристрої
+	// без типового маршруту / маршруту в інтернет.
+	//
+	// Android — виняток: там наше правило `not fwmark bypass → table 52`
+	// без мітки заверне власний трафік демона в tailscale0 (петля через
+	// exit-node), а «unreachable» від netd не загрожує — маркований пакет
+	// падає в правило мережі за замовчуванням (fwmark 0x0/0xffff iif lo).
+	if runtime.GOOS != "android" {
+		if _, err := netmon.DefaultRouteInterface(); err != nil {
+			return nil
+		}
+	}
 	if err := unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_MARK, tsconst.LinuxBypassMarkNum); err != nil {
 		return fmt.Errorf("setting SO_MARK bypass: %w", err)
 	}

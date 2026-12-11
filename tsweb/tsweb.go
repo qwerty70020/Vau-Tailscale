@@ -32,6 +32,7 @@ import (
 	"tailscale.com/envknob"
 	"tailscale.com/metrics"
 	"tailscale.com/net/tsaddr"
+	"tailscale.com/paths"
 	"tailscale.com/tsweb/varz"
 	"tailscale.com/types/logger"
 	"tailscale.com/util/ctxkey"
@@ -42,6 +43,9 @@ import (
 var DevMode bool
 
 func DefaultCertDir(leafDir string) string {
+	if runtime.GOOS == "android" {
+		return filepath.Join(paths.AndroidBaseDir(), "certs")
+	}
 	cacheDir, err := os.UserCacheDir()
 	if err == nil {
 		return filepath.Join(cacheDir, "tailscale", leafDir)

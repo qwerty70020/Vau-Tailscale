@@ -67,12 +67,9 @@ type peerAPIServer struct {
 // connections to the peerapi port. See [fakePeerAPIListener].
 func (s *peerAPIServer) skipKernelListener() bool {
 	switch runtime.GOOS {
-	case "android":
-		// Android for whatever reason often has problems creating the
-		// peerapi listener (Issues 4449, 4293). Since netstack
-		// intercepts the connections anyway, the kernel listener isn't
-		// needed.
-		return true
+	// Vau: гілку "android" (фальшивий listener) прибрано навмисно — root-демон
+	// форка тримає справжній kernel-listener peerapi, як і до 1.106 (там це був
+	// прямий `if runtime.GOOS == "android"` у listen, який форк видаляв).
 	case "freebsd":
 		// FreeBSD is a weak-host stack like Linux: a kernel listener on
 		// the node's Tailscale IP would answer TCP handshakes from
