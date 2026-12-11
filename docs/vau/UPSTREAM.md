@@ -6,6 +6,37 @@
 
 ## 0. Где мы сейчас
 
+> **2026-12-11 — перенос на v1.106.4 (вручну, сторож не зміг: issues #7–#11).**
+> Гілка `android-v1.106.4` = тег `v1.106.4` + ОДИН squash-коміт усього патчу
+> (68 комітів `v1.102.5..android-v1.102.5`, tip `4d53927f9`) + коміт маніфесту й цієї
+> записки. Старий tip — `backup/android-v1.102.5-pre-1.106.4`.
+> Чому squash і чому руками:
+> - upstream між 1.102 і 1.106 переписав SSH-сервер (`ssh/tailssh`: монітор сесій,
+>   `sessmonitor`, `fwd*`, `sftp`, `process_unix`, `user_unix.go`) — покомітний
+>   cherry-pick конфліктував би в кожному з 15 SSH-комітів патчу;
+> - `scripts/android.sh update` бере базу через `find_base_commit` (коміт
+>   «VERSION.txt: this is v…»), а тег `v1.102.5` — merge-коміт над ним, тож у
+>   діапазон потрапляв merge і cherry-pick падав («is a merge but no -m»).
+>   Правильний діапазон — `refs/tags/vX..гілка`, як у сторожа. ⚠ НЕ виправлено.
+> - `promote` вимагає тієї самої кількості комітів на auto-гілці — зі squash гейт
+>   не проходить, тому кроки promote зроблено руками (резерв, force-with-lease,
+>   перейменування через API, `build_android.yml`).
+> Що розв'язано руками (де дивитись, якщо щось не так):
+> `go.mod`/`go.sum` (anet), `ipn/ipnlocal/peerapi.go` (android прибрано зі
+> `skipKernelListener` — у 1.102 це був прямий `if` у `listen`),
+> `ipn/ipnlocal/local.go` (`RemoveCGNATDropRule`, тепер `nodecap.…`),
+> `paths/paths.go`, android-блок PATH переїхав з `ssh/tailssh/user.go` у
+> `user_unix.go`; нові SSH-файли відкрито для android build-тегами
+> (`linux || …` замість `(linux && !android) || …`), `monitor_linux.go` — тег
+> `linux` (на ядрі 4.19 Норда `close_range` нема — працює запасний обхід
+> `/proc/self/fd`), `util/osuser/group_ids.go` — імпорт `os/exec`.
+> Перевірено на `nord-root` гарячою заміною бінарника БЕЗ ребуту (як
+> `customize.sh`: `.prev`, `.new`, `service.sh stop`, `mv`, `setsid service.sh`):
+> root, `shell@`, відмова вигаданому імені, код виходу, pty, scp, sftp, `-L`,
+> SOCKS, kernel-TUN. ⚠ Відома стара вада: на Норді 4 пакети ділять uid Termux, і
+> `appDataDirForUID` бере перший (`com.termux.api`) → `HOME=/` для того uid.
+> Того ж дня: `health_ok` модуля пінгує `--tsmp`, а не disco (див. коментар там).
+
 - Ветка **`android-v1.102.5`**, HEAD `4a1c90484`, запушено в
   `origin/android-v1.102.5` (это же HEAD репозитория). ⛔ Пушить сюда, а не в
   `master`: 11-07 я создал там лишнюю ветку `master` одним `git push HEAD:master` и
