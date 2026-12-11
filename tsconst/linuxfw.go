@@ -13,31 +13,30 @@ package tsconst
 // that sysadmins would use those. Kubernetes uses a few bits in the
 // second byte, so we steer clear of that too.
 //
-// Empirically, most of the documentation on packet marks on the
-// internet gives the impression that the marks are 16 bits
-// wide. Based on this, we theorize that the upper two bytes are
-// relatively unused in the wild, and so we consume bits 16:23 (the
-// third byte).
+// Довідка: https://www.kxxt.dev/blog/full-tailscale-on-android-and-remote-unlocking/
+// Розподіл fwmark в AOSP:
+// https://android.googlesource.com/platform/system/netd/+/master/include/Fwmark.h
+//
+// Нижні біти 0–20 Android уже зайняв. Біти 21–28 наразі вільні.
+// Tailscale бере біти 25–28 і додатково ставить біт 17 (ProtectedFromVPN).
 //
 // The constants are in the iptables/iproute2 string format for
 // matching and setting the bits, so they can be directly embedded in
 // commands.
 const (
 	// The mask for reading/writing the 'firewall mask' bits on a packet.
-	// See the comment on the const block on why we only use the third byte.
-	//
-	// We claim bits 16:23 entirely. For now we only use the lower four
-	// bits, leaving the higher 4 bits for future use.
-	LinuxFwmarkMask    = "0xff0000"
-	LinuxFwmarkMaskNum = 0xff0000
+	// Забираємо біти 25:28 цілком.
+	LinuxFwmarkMask    = "0x1e000000"
+	LinuxFwmarkMaskNum = 0x1e000000
 
 	// Packet is from Tailscale and to a subnet route destination, so
 	// is allowed to be routed through this machine.
-	LinuxSubnetRouteMark    = "0x40000"
-	LinuxSubnetRouteMarkNum = 0x40000
+	LinuxSubnetRouteMark    = "0x8000000"
+	LinuxSubnetRouteMarkNum = 0x8000000
 
 	// Packet was originated by tailscaled itself, and must not be
 	// routed over the Tailscale network.
-	LinuxBypassMark    = "0x80000"
-	LinuxBypassMarkNum = 0x80000
+	// Містить біт 17 (0x20000) ProtectedFromVPN, щоб обійти VPN-маршрутизацію Android.
+	LinuxBypassMark    = "0x10020000"
+	LinuxBypassMarkNum = 0x10020000
 )

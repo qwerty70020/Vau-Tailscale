@@ -50,9 +50,27 @@ func WindowsDevTailscaledSocket() string {
 	return `\\.\pipe\tailscale-` + u.Uid
 }
 
+// AndroidBaseDir — кореневий каталог даних tailscaled на Android (Vau).
+// Пріоритет: /data/adb/tailscale, якщо його створив root-модуль;
+// інакше $PREFIX/var/lib/tailscale (Termux); інакше каталог у TempDir.
+// Єдине місце, де ця логіка живе: сокет, state, логи, сертифікати
+// та resolv.conf беруть звідси свої підкаталоги.
+func AndroidBaseDir() string {
+	if fi, err := os.Stat("/data/adb/tailscale"); err == nil && fi.IsDir() {
+		return "/data/adb/tailscale"
+	}
+	if prefix := os.Getenv("PREFIX"); prefix != "" {
+		return filepath.Join(prefix, "var", "lib", "tailscale")
+	}
+	return filepath.Join(os.TempDir(), "tailscale")
+}
+
 // DefaultTailscaledSocket returns the path to the tailscaled Unix socket
 // or the empty string if there's no reasonable default.
 func DefaultTailscaledSocket() string {
+	if runtime.GOOS == "android" {
+		return filepath.Join(AndroidBaseDir(), "tailscaled.sock")
+	}
 	if runtime.GOOS == "windows" {
 		return WindowsProtectedPipePrefix + `Tailscale\tailscaled`
 	}
@@ -131,7 +149,7 @@ func DefaultTailscaledStateDir() string {
 // when it's absent.
 func MakeAutomaticStateDir() bool {
 	switch runtime.GOOS {
-	case "plan9":
+	case "plan9", "android":
 		return true
 	case "linux":
 		if distro.Get() == distro.JetKVM {
