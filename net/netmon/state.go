@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/wlynxg/anet"
 	"tailscale.com/envknob"
 	"tailscale.com/feature"
 	"tailscale.com/feature/buildfeatures"
@@ -174,6 +175,11 @@ func (i Interface) Addrs() ([]net.Addr, error) {
 	}
 	if i.Interface == nil {
 		return nil, nil
+	}
+	// На Android net.Interface.Addrs() не працює без netlink-дозволів — беремо
+	// адреси через anet
+	if runtime.GOOS == "android" {
+		return anet.InterfaceAddrsByInterface(i.Interface)
 	}
 
 	return i.Interface.Addrs()
@@ -850,6 +856,19 @@ func GetInterfaceList() (InterfaceList, error) {
 func netInterfaces() ([]Interface, error) {
 	if altNetInterfaces != nil {
 		return altNetInterfaces()
+	}
+	// На Android net.Interfaces() не працює без netlink-дозволів — беремо
+	// список через anet
+	if runtime.GOOS == "android" {
+		ifs, err := anet.Interfaces()
+		if err != nil {
+			return nil, err
+		}
+		ret := make([]Interface, len(ifs))
+		for i := range ifs {
+			ret[i].Interface = &ifs[i]
+		}
+		return ret, nil
 	}
 	ifs, err := net.Interfaces()
 	if err != nil {

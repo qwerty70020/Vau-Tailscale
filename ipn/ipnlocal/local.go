@@ -6951,14 +6951,19 @@ func (b *LocalBackend) routerConfigLocked(cfg *wgcfg.Config, prefs ipn.PrefsView
 	}
 
 	rs := &router.Config{
-		LocalAddrs:          unmapIPPrefixes(cfg.Addresses),
-		SubnetRoutes:        unmapIPPrefixes(prefs.AdvertiseRoutes().AsSlice()),
-		SNATSubnetRoutes:    !prefs.NoSNAT(),
-		StatefulFiltering:   doStatefulFiltering,
-		NetfilterMode:       prefs.NetfilterMode(),
-		Routes:              b.currentNode().osRoutes(),
-		NetfilterKind:       netfilterKind,
-		RemoveCGNATDropRule: nm.HasCap(nodecap.DisableLinuxCGNATDropRule),
+		LocalAddrs:        unmapIPPrefixes(cfg.Addresses),
+		SubnetRoutes:      unmapIPPrefixes(prefs.AdvertiseRoutes().AsSlice()),
+		SNATSubnetRoutes:  !prefs.NoSNAT(),
+		StatefulFiltering: doStatefulFiltering,
+		NetfilterMode:     prefs.NetfilterMode(),
+		Routes:            b.currentNode().osRoutes(),
+		NetfilterKind:     netfilterKind,
+		// Android: поруч із демоном майже завжди живе офіційний застосунок
+		// зі своїм VPN (tun1, теж адреса з 100.64/10). Правило
+		// «-s 100.64.0.0/10 ! -i tailscale0 -j DROP» у ts-input відкидало б
+		// увесь вхідний трафік до вузла застосунку (Termux sshd тощо), тому
+		// на Android завжди RETURN — як за nodeAttr disable-linux-cgnat-drop-rule.
+		RemoveCGNATDropRule: nm.HasCap(nodecap.DisableLinuxCGNATDropRule) || runtime.GOOS == "android",
 	}
 
 	if buildfeatures.HasSynology && distro.Get() == distro.Synology {
@@ -8381,7 +8386,15 @@ func exitNodeCanProxyDNS(nm *netmap.NetworkMap, peers map[tailcfg.NodeID]tailcfg
 	}
 	for _, p := range peers {
 		if p.StableID() == exitNodeID && peerCanProxyDNS(p) {
-			return peerAPIBase(nm, p) + "/dns-query", true
+			base := peerAPIBase(nm, p)
+			// peerCanProxyDNS каже true, але peerAPIBase порожній — повертаємо
+			// «немає». Приклад: peerapi exit-node порожній після примусового
+			// relogin з іншим auth url (потрібен перезапуск демона).
+			if base == "" {
+				return "", false
+			}
+			dohURL = base + "/dns-query"
+			return dohURL, true
 		}
 	}
 	return "", false

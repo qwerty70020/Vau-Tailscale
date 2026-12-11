@@ -260,6 +260,16 @@ func LogsDir(logf logger.Logf) string {
 		}
 	}
 
+	if runtime.GOOS == "android" {
+		// Vau: логи поруч зі state; каталог створюємо самі, бо нижче
+		// ніхто цього не робить, і без нього логер мовчки писав би в cwd.
+		d := filepath.Join(paths.AndroidBaseDir(), "log")
+		if err := os.MkdirAll(d, 0700); err != nil {
+			logf("logpolicy: mkdir %q: %v", d, err)
+		}
+		return d
+	}
+
 	cacheDir, err := os.UserCacheDir()
 	if err == nil {
 		d := filepath.Join(cacheDir, "Tailscale")
