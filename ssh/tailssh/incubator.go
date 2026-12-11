@@ -7,7 +7,7 @@
 // and groups to the specified `--uid`, `--gid` and `--groups`, and
 // then launches the requested `--cmd`.
 
-//go:build (linux && !android) || (darwin && !ios) || freebsd || openbsd
+//go:build linux || (darwin && !ios) || freebsd || openbsd
 
 package tailssh
 
@@ -47,6 +47,7 @@ import (
 
 const (
 	linux   = "linux"
+	android = "android"
 	darwin  = "darwin"
 	freebsd = "freebsd"
 	openbsd = "openbsd"
@@ -557,6 +558,16 @@ func shouldAttemptLoginShell(dlogf logger.Logf, ia incubatorArgs) bool {
 		return false
 	}
 
+	if runtime.GOOS == android {
+		// На Android немає ні login(1), ні PAM, а демон завжди працює як root
+		// із SELinux enforcing — але --is-selinux-enforcing передається лише
+		// на GOOS linux (див. newIncubatorCommand), тож без цього сама
+		// перевірка на root відправляла б кожну сесію в exec.LookPath("login").
+		// Рятував лише чистий PATH демона (docs/vau/AUDIT.md, H4).
+		dlogf("won't use login shell on android")
+		return false
+	}
+
 	return runningAsRoot() && !ia.isSELinuxEnforcing
 }
 
@@ -908,6 +919,19 @@ func doDropPrivileges(dlogf logger.Logf, wantUid, wantGid int, supplementaryGrou
 // via an inherited file instead (see forwardedEnvFile).
 func (ss *sshSession) incubatorEnv() []string {
 	env := envForUser(ss.conn.localUser)
+
+	// Android: перенести в сесію ті змінні демона, без яких shell не працює
+	// (модуль стартує його через env -i, тож іншого джерела в них немає).
+	if runtime.GOOS == "android" {
+		for _, kv := range os.Environ() {
+			k, _, _ := strings.Cut(kv, "=")
+			switch k {
+			case "TMPDIR", "TZ", "LANG":
+				env = append(env, kv)
+			}
+		}
+	}
+
 	for _, kv := range ss.Environ() {
 		if acceptEnvPair(kv) {
 			env = append(env, kv)
@@ -1411,6 +1435,8 @@ func (ia *incubatorArgs) loginArgs(loginCmdPath string) []string {
 			return []string{loginCmdPath, "-f", ia.localUser, "-p"}
 		}
 		return []string{loginCmdPath, "-f", ia.localUser, "-h", ia.remoteIP, "-p"}
+	case android:
+		return []string{loginCmdPath}
 	case freebsd, openbsd:
 		return []string{loginCmdPath, "-fp", "-h", ia.remoteIP, ia.localUser}
 	}
