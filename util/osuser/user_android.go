@@ -129,7 +129,14 @@ func appDataDirForUID(ctx context.Context, uid string) string {
 	if err != nil {
 		return ""
 	}
+	// Один uid можуть ділити кілька пакетів (sharedUserId): на Норді uid Termux
+	// мають com.termux.api, .boot, .tasker і сам com.termux, і `pm` перелічує
+	// їх у довільному порядку. Перший-ліпший каталог тут — помилка: у
+	// com.termux.api немає files/home, і сесія мовчки отримувала HOME=/
+	// (виміряно 2026-12-11). Тому серед каталогів цього uid перевагу має той,
+	// де є files/home; перший наявний лишається запасним.
 	want := "uid:" + uid
+	first := ""
 	for _, line := range strings.Split(string(out), "\n") {
 		line = strings.TrimSpace(line)
 		if !strings.HasSuffix(line, want) {
@@ -143,9 +150,16 @@ func appDataDirForUID(ctx context.Context, uid string) string {
 		if pkg == "" {
 			continue
 		}
-		if dir := "/data/data/" + pkg; isDir(dir) {
+		dir := "/data/data/" + pkg
+		if !isDir(dir) {
+			continue
+		}
+		if isDir(dir + "/files/home") {
 			return dir
 		}
+		if first == "" {
+			first = dir
+		}
 	}
-	return ""
+	return first
 }
