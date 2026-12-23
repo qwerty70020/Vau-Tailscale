@@ -8,6 +8,19 @@
 > (`fold` — новий Razr Fold, пульт; рута там немає й не буде, тому цей модуль його не
 > стосується). Повна карта машин — `Vau-Server/docs/ssh-access.md`.
 
+> **З 23.12.2026 на `edge` лише модуль у kernel-режимі, застосунок видалено.**
+> `TUN_MODE=kernel` у `/data/adb/vau-tailscale.conf` (копія старого —
+> `vau-tailscale.conf.bak-20261223-userspace`), застосунок `com.tailscale.ipn` знято
+> (`pm uninstall --user 0`), вузол застосунку `edge` видалено з tailnet, а вузлу
+> модуля (`edge-root`) через API віддано адресу **100.66.217.90**: `ssh edge`
+> (Termux sshd :8022) і `ssh edge-root` (Tailscale SSH :22) тепер ідуть на один вузол.
+> Трафік застосунків до tailnet — через `tailscale0` правилами 12400/12500/16500/16501,
+> як на Норді; MagicDNS працює. Сервіси на 127.0.0.1 (adb-сервер 5037, frida 17042,
+> SOCKS 1055) з tailnet більше не видно; adbd :5555 видно (`ts-input` приймає все з
+> `tailscale0` раніше за `PT_ADB`), вхід лише ключем. Перезапуск демона — тільки не по
+> Tailscale SSH: `ssh edge-tunnel` → `adb -s 127.0.0.1:5555 shell su -c '…service.sh stop;
+> setsid sh …/service.sh …&'`.
+
 ## ⚠ Чим цей модуль заслужив окреме репо
 
 Застосунок Tailscale на телефоні вмирає сам: автооновлення Play Store його глушило
